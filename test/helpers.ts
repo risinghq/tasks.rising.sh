@@ -16,6 +16,12 @@ import type {
 } from "../src/shared/model";
 import { SESSION_COOKIE, sessionCookieValue } from "../src/worker/session-cookie";
 
+// cloudflare.config.ts names the entrypoint by path, so the generated types mark the default export optional.
+function defaultExport() {
+  if (!exports.default) throw new Error("the worker has no default export");
+  return exports.default;
+}
+
 type Init = {
   method?: string;
   json?: unknown;
@@ -46,7 +52,7 @@ export function send(path: string, init: Init = {}): Promise<Response> {
         : init.json !== undefined
           ? JSON.stringify(init.json)
           : undefined;
-  return exports.default.fetch(
+  return defaultExport().fetch(
     new Request(`https://tasks.test${path}`, {
       method: init.method ?? "GET",
       headers,

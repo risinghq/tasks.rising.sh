@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig(async () => ({
   plugins: [
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      config: "./cloudflare.config.ts",
       miniflare: {
         bindings: {
           SESSION_SECRET: "secreto-de-prueba-secreto-de-prueba",

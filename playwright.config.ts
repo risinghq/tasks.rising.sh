@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 5273;
-const state = ".wrangler/e2e";
+const state = ".cloudflare/e2e";
 
 export default defineConfig({
   testDir: "e2e",
@@ -26,7 +26,7 @@ export default defineConfig({
     command: `rm -rf ${state} && bun scripts/prepare-dev.ts && vite build && vite preview --port ${port} --strictPort`,
     env: {
       TASKS_STATE: state,
-      CLOUDFLARE_DEV_REGISTRY_PATH: ".wrangler/e2e-dev-registry",
+      CLOUDFLARE_DEV_REGISTRY_PATH: ".cloudflare/e2e-dev-registry",
     },
     url: `http://localhost:${port}/login`,
     reuseExistingServer: false,
