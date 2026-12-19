@@ -1,12 +1,11 @@
 node_modules
 dist
-.wrangler
+.cloudflare
 test-results
 .dev.vars
 .env
 .env.*
 !.env.example
 *.log
-worker-configuration.d.ts
 public/og
 /shots

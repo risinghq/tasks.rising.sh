@@ -17,7 +17,6 @@ Actions:
 | -------- | ----------------------- | -------------------------------------------- |
 | Secret   | `CLOUDFLARE_API_TOKEN`  | An account API token, described below.       |
 | Variable | `CLOUDFLARE_ACCOUNT_ID` | The account id, on the Workers & Pages page. |
-| Variable | `D1_DATABASE_ID`        | The `database_id` that `d1 create` printed.  |
 
 Create the token on the Account API tokens page of the Cloudflare dashboard:
 Create Token, then a custom token. Give it three permissions, all on the
@@ -28,35 +27,36 @@ Before the deploy, the workflow creates the R2 bucket `tasks-files`, which holds
 the files attached to notes, when it does not exist yet. R2 must be enabled on
 the account once, in the dashboard.
 
-`wrangler.jsonc` keeps the placeholder `REPLACE_WITH_DATABASE_ID`. The workflow
-runs [`scripts/set-database-id.ts`](../scripts/set-database-id.ts) to put
-`D1_DATABASE_ID` in its own checkout. It fails when the variable is empty.
+[`cloudflare.config.ts`](../cloudflare.config.ts) declares the Worker, its
+domain and its bindings, the D1 database id included. The `cf` CLI reads it:
+`cf build` builds, `cf deploy --prebuilt` uploads. A deploy keeps the Worker's
+existing secrets.
 
 Before the migration, the step "Print the rollback bookmark" writes the output
-of `wrangler d1 time-travel info` to the log. Its bookmark is the database as it
-was before the release. Restore the database with it. Redeploy the earlier
-commit to roll the Worker back:
+of `bun run db:bookmark` (`cf d1 time-travel get-bookmark`) to the log. Its
+bookmark is the database as it was before the release. Restore the database with
+it. Redeploy the earlier commit to roll the Worker back:
 
 ```sh
-bunx wrangler d1 time-travel restore tasks --bookmark=<bookmark>
+bunx cf d1 time-travel restore <database-id> --bookmark=<bookmark>
 ```
 
 ## First-time setup
 
 Run these steps by hand once, before the first push to `master` can deploy.
 
-1. Sign in with Wrangler. It opens a browser to authorize your account:
+1. Sign in with the `cf` CLI. It opens a browser to authorize your account:
 
    ```sh
-   bunx wrangler login
+   bunx cf auth login
    ```
 
-2. Create the database. Set the `database_id` it prints as the `D1_DATABASE_ID`
-   variable. To run the next step from your machine, also put it in
-   `wrangler.jsonc` and do not commit that change:
+2. Create the database. Put the id it prints in `cloudflare.config.ts` (the `DB`
+   binding) and in the `db:migrate:remote` and `db:bookmark` scripts of
+   `package.json`:
 
    ```sh
-   bunx wrangler d1 create tasks
+   bunx cf d1 create --name tasks
    ```
 
 3. Apply the migrations and deploy. The first deploy on an account asks you to
@@ -72,15 +72,16 @@ Run these steps by hand once, before the first push to `master` can deploy.
    Cloud first, with `https://<host>/auth/google/callback` as its redirect URI:
 
    ```sh
-   bunx wrangler secret put SESSION_SECRET
-   bunx wrangler secret put GOOGLE_CLIENT_ID
-   bunx wrangler secret put GOOGLE_CLIENT_SECRET
+   bunx cf workers secrets update SESSION_SECRET --worker tasks
+   bunx cf workers secrets update GOOGLE_CLIENT_ID --worker tasks
+   bunx cf workers secrets update GOOGLE_CLIENT_SECRET --worker tasks
    ```
 
-`workers_dev` is on, so the Worker answers at
-`https://tasks.<subdomain>.workers.dev`. Wrangler prints the address after the
-deploy. Sign up there with Google. Each person gets a personal workspace, and
-owners add others from Ajustes. That address is the `TASKS_URL` of the script.
+`workersDev` is on, so the Worker answers at
+`https://tasks.<subdomain>.workers.dev`. `cf deploy` prints the address after
+the deploy. Sign up there with Google. Each person gets a personal workspace,
+and owners add others from Ajustes. That address is the `TASKS_URL` of the
+script.
 
 Deploying over a database that already holds cards keeps them. Run steps 3
 and 4. Before the first deploy of the workspace migration (`0005`), note the D1
