@@ -7,6 +7,7 @@ export default defineConfig({
     entrypoint: "src/worker/index.ts",
     domains: ["tasks.rising.sh"],
     workersDev: true,
+    observability: { enabled: true, redactQueryString: true, issues: { enabled: true } },
     // The worker answers every request first, so it can check the session
     // before a page or file leaves the edge. Unknown paths fall back to the
     // single-page app.
